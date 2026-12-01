@@ -1,3 +1,5 @@
+![CI](https://github.com)
+
 # Biblioteca del aula
 
 [![CI](https://github.com/guillermofoix/biblioteca-referencia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/guillermofoix/biblioteca-referencia/actions/workflows/ci.yml)
@@ -257,3 +259,4 @@ Un runner self-hosted ejecuta en **tu** EC2 el código del workflow. En un repos
 - **Nunca** uses `runs-on: self-hosted` en un workflow que se dispare con `pull_request`: el código de un desconocido se ejecutaría en tu servidor, con acceso a Docker y a tus secrets. El CI (`ci.yml`) usa siempre máquinas de GitHub (`ubuntu-latest`).
 
 Reto de despliegue: ver [docs/RETO_DESPLIEGUE.md](docs/RETO_DESPLIEGUE.md)
+
