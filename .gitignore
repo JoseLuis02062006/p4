@@ -1,3 +1,10 @@
+<<<<<<< HEAD
+=======
+.venv/
+__pycache__/
+*.pyc
+.env
+>>>>>>> f113b0440b816d5d1b9c8247dfc1ca54ec62f7f6
 
 .pytest_cache/
 .ruff_cache/
