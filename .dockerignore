@@ -26,3 +26,11 @@ pyproject.toml
 .github/
 .pytest_cache/
 .trivyignore
+
+tests/
+requirements-dev.txt
+pyproject.toml
+.github/
+.pytest_cache/
+.ruff_cache/
+.trivyignore
