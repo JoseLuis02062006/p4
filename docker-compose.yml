@@ -70,3 +70,15 @@ services:
       # Margen al arrancar: los fallos durante los primeros 15 s no cuentan,
       # para dar tiempo a gunicorn a ponerse en marcha.
       start_period: 15s
+
+name: biblioteca-dev
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5001:5000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL en .env}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en .env}
+      APP_VERSION: ${APP_VERSION:-desarrollo}
