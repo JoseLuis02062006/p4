@@ -1,64 +1,15 @@
-# Despliegue de la biblioteca: UN contenedor (la app Flask) en la EC2,
-# conectado a una base de datos PostgreSQL en Amazon RDS (fuera de Docker).
-#
-# ¿Por qué no hay contenedor de PostgreSQL? Porque RDS lo gestiona AWS:
-# copias de seguridad, actualizaciones y disponibilidad. Además, los datos
-# no dependen de la EC2: si la EC2 se borra, la base de datos sigue intacta.
-#
-# Requisitos previos en AWS:
-#   - RDS PostgreSQL creada, con la base de datos "biblioteca".
-#   - Grupo de seguridad de RDS: entrada 5432 SOLO desde el grupo de seguridad de la EC2.
-#   - Acceso público de RDS = No.
-#
-# Uso (en la EC2, dentro de esta carpeta):
-#   cp .env.example .env      # y edita .env con tus valores reales
-#   docker compose pull       # descarga la imagen de GHCR
-#   docker compose up -d
-#   docker compose ps         # espera a que ponga "healthy"
+name: biblioteca-dev
 services:
-
   app:
-    # La EC2 ya NO construye la imagen (antes había "build: ."): descarga la que publicó
-    # el workflow de release en GHCR. Ventajas:
-    #   - Es una imagen que ya ha pasado los tests y el escaneo de Trivy en GitHub.
-    #   - Es exactamente la misma en todas partes: lo que se probó es lo que se ejecuta.
-    #   - Volver atrás es cambiar VERSION en .env y repetir "pull" y "up -d".
-    # IMAGEN y VERSION se leen del fichero .env; ${VAR:?mensaje} hace que sean obligatorias.
-    image: ${IMAGEN:?Define IMAGEN en .env (por ejemplo, ghcr.io/usuario/biblioteca-referencia)}:${VERSION:?Define VERSION en .env (por ejemplo, 1.0.0, sin la "v")}
-    # Si el contenedor falla o se reinicia la EC2, vuelve a arrancar solo
-    # (salvo que lo pares tú con "docker compose down").
+    build: .
     restart: unless-stopped
-    # 127.0.0.1 hace que el puerto solo sea accesible desde la propia EC2,
-    # no desde Internet. Para ver la web desde tu PC, abre un túnel SSH:
-    #   ssh -i labsuser.pem -L 5000:localhost:5000 ubuntu@IP-DE-LA-EC2
-    # y visita http://localhost:5000
     ports:
-      - "127.0.0.1:5000:5000"
-    # Estas variables las inyecta Compose al ARRANCAR el contenedor, leyéndolas
-    # del fichero .env; NO están dentro de la imagen (así no se filtran secretos).
-    # ${VAR:?mensaje} significa "VAR es obligatoria": si falta en .env,
-    # Compose se detiene y muestra el mensaje.
+      - "127.0.0.1:5001:5000"
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL (conexión a RDS) en .env}
+      DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL en .env}
       SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en .env}
-    # Healthcheck: Docker ejecuta este comando DENTRO del contenedor cada cierto tiempo
-    # para saber si la app funciona de verdad (no solo si el proceso está en marcha).
-    #   - Si el comando termina bien (código 0), el contenedor está "healthy" (sano).
-    #   - Si falla "retries" veces seguidas, pasa a "unhealthy" (enfermo).
-    # Lo vemos en la columna STATUS de "docker compose ps".
-    #
-    # La imagen slim no trae curl, así que usamos Python, que sí está. urlopen pide /health:
-    # si la app responde 200, todo bien; si responde 503 (no llega a la base de datos) o
-    # no responde, urlopen lanza una excepción, Python termina con error y el intento falla.
-    #
-    # timeout=8 en urlopen es mayor que el connect_timeout de 5 s que usa la app con la base
-    # de datos: así, si RDS no responde, le damos tiempo a la app a rendirse y contestar 503
-    # (un fallo claro de base de datos) en lugar de cortar antes sin saber qué pasaba.
-    # Y el timeout de 10 s de Docker es mayor que los 8 s de urlopen, por el mismo motivo.
-    #
-    # OJO: Docker Compose NO reinicia un contenedor unhealthy; solo lo marca. "restart" solo
-    # actúa si el proceso termina. Usaremos este estado para comprobar que un despliegue
-    # ha ido bien.
+      APP_VERSION: ${APP_VERSION:-desarrollo}
+
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=8)"]
       # Cada cuánto se comprueba.
@@ -71,14 +22,3 @@ services:
       # para dar tiempo a gunicorn a ponerse en marcha.
       start_period: 15s
 
-name: biblioteca-dev
-services:
-  app:
-    build: .
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:5001:5000"
-    environment:
-      DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL en .env}
-      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en .env}
-      APP_VERSION: ${APP_VERSION:-desarrollo}
