@@ -1,4 +1,4 @@
-"""Biblioteca del aula: aplicación web sencilla para gestionar libros."""
+﻿"""Biblioteca del aula: aplicación web sencilla para gestionar libros."""
 import os
 import socket
 import sys
@@ -178,7 +178,7 @@ def health():
     """Para Docker y para el despliegue: ¿la app está viva y llega a la base de datos?"""
     try:
         with conectar() as conn:
-            conn.execute("SELECT 1")
+            conn.execute("SELECT 1 FROM comprobaciones_salud")
     except (psycopg.Error, RuntimeError) as error:
         # El detalle solo va al log: en la respuesta podría filtrar datos de la conexión
         app.logger.error("Healthcheck fallido: %s", error)
